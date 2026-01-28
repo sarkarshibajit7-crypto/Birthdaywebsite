@@ -1,0 +1,260 @@
+
+import React, { useState, useCallback } from 'react';
+import { BirthdayDetails, AIGeneratedContent } from './types';
+import { generateBirthdayContent } from './services/geminiService';
+import FloatingHearts from './components/FloatingHearts';
+import LetterCard from './components/LetterCard';
+import VirtualCake from './components/VirtualCake';
+
+const App: React.FC = () => {
+  const [step, setStep] = useState<'form' | 'loading' | 'surprise'>('form');
+  const [details, setDetails] = useState<BirthdayDetails>({
+    recipientName: '',
+    senderName: '',
+    relationship: 'partner',
+    tone: 'romantic',
+    hobbies: '',
+    favoriteMemory: ''
+  });
+  const [aiContent, setAiContent] = useState<AIGeneratedContent | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setDetails(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStep('loading');
+    setError(null);
+    try {
+      const result = await generateBirthdayContent(details);
+      setAiContent(result);
+      setStep('surprise');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      console.error(err);
+      setError("Failed to generate the surprise. Please check your API key and try again.");
+      setStep('form');
+    }
+  };
+
+  const restart = () => {
+    setStep('form');
+    setAiContent(null);
+  };
+
+  if (step === 'loading') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-rose-50 p-6">
+        <FloatingHearts />
+        <div className="w-24 h-24 border-4 border-rose-200 border-t-rose-500 rounded-full animate-spin mb-8"></div>
+        <h2 className="text-2xl font-serif text-rose-700 animate-pulse text-center">
+          Sprinkling some magic and writing your love letter...
+        </h2>
+        <p className="mt-4 text-slate-500 italic">Thinking of the best ways to celebrate {details.recipientName}...</p>
+      </div>
+    );
+  }
+
+  if (step === 'surprise' && aiContent) {
+    return (
+      <div className="min-h-screen bg-rose-50 pb-20 overflow-x-hidden">
+        <FloatingHearts />
+        
+        {/* Hero Section */}
+        <section className="relative h-screen flex flex-col items-center justify-center text-center p-6">
+          <div className="animate-fade-in-up">
+            <h1 className="text-5xl md:text-7xl font-romantic text-rose-600 mb-4 drop-shadow-sm">
+              Happy Birthday, {details.recipientName}!
+            </h1>
+            <p className="text-xl md:text-2xl font-serif text-slate-600 max-w-2xl mx-auto">
+              Today is all about celebrating you and the beautiful person you are.
+            </p>
+          </div>
+          <div className="mt-12 animate-bounce">
+            <span className="text-3xl">⬇️</span>
+          </div>
+        </section>
+
+        {/* The Letter */}
+        <section className="px-6 py-12 md:py-24">
+          <div className="max-w-4xl mx-auto mb-16 text-center">
+            <h2 className="text-3xl md:text-4xl font-serif text-slate-800 mb-4">A Message From My Heart</h2>
+            <div className="h-1 w-24 bg-rose-300 mx-auto rounded-full"></div>
+          </div>
+          <LetterCard content={aiContent.letter} sender={details.senderName} />
+        </section>
+
+        {/* Virtual Cake */}
+        <section className="bg-white py-20 px-6">
+          <div className="max-w-4xl mx-auto text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-serif text-slate-800 mb-4">Time for Cake!</h2>
+            <p className="text-slate-600">Close your eyes, make a wish, and blow out the candles.</p>
+          </div>
+          <VirtualCake />
+        </section>
+
+        {/* Gift Suggestions */}
+        <section className="py-20 px-6">
+          <div className="max-w-5xl mx-auto">
+             <h2 className="text-3xl md:text-4xl font-serif text-slate-800 mb-12 text-center">Thoughtful Surprises Just For You</h2>
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {aiContent.giftIdeas.map((gift, idx) => (
+                  <div key={idx} className="bg-white p-8 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-rose-100 group">
+                    <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mb-6 group-hover:bg-rose-500 transition-colors">
+                      <span className="text-xl group-hover:scale-110 transition-transform">🎁</span>
+                    </div>
+                    <p className="text-lg text-slate-700 leading-relaxed font-medium">
+                      {gift}
+                    </p>
+                  </div>
+                ))}
+                
+                {/* Special Activity Card */}
+                <div className="bg-gradient-to-br from-rose-500 to-pink-600 p-8 rounded-2xl shadow-xl text-white md:col-span-2 lg:col-span-1">
+                   <div className="flex items-center space-x-3 mb-6">
+                     <span className="text-2xl">✨</span>
+                     <h3 className="text-xl font-bold uppercase tracking-wider">The Grand Surprise</h3>
+                   </div>
+                   <p className="text-lg leading-relaxed opacity-95 italic">
+                     "{aiContent.surpriseActivity}"
+                   </p>
+                </div>
+             </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="text-center py-20 bg-slate-900 text-white relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-400 via-pink-500 to-rose-400"></div>
+            <p className="font-romantic text-4xl mb-4">Always and Forever,</p>
+            <p className="text-rose-400 font-bold tracking-widest uppercase text-sm mb-8">{details.senderName}</p>
+            <button 
+              onClick={restart}
+              className="px-6 py-2 border border-slate-700 rounded-full text-slate-400 hover:text-white hover:border-slate-500 transition-all text-sm"
+            >
+              Create another surprise
+            </button>
+        </footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 md:p-10 relative overflow-hidden bg-[url('https://picsum.photos/1920/1080?blur=10&grayscale')] bg-cover bg-center">
+      <div className="absolute inset-0 bg-rose-500/10 backdrop-blur-[2px]"></div>
+      <FloatingHearts />
+      
+      <div className="relative z-10 w-full max-w-2xl bg-white/90 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 border border-white/50">
+        <div className="text-center mb-10">
+          <h1 className="text-4xl md:text-5xl font-serif text-slate-900 mb-4">The Magic Gift</h1>
+          <p className="text-slate-600">Create a personalized romantic birthday website in seconds.</p>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-400 text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Recipient's Name</label>
+              <input
+                required
+                name="recipientName"
+                value={details.recipientName}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all"
+                placeholder="Who is this for?"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Your Name</label>
+              <input
+                required
+                name="senderName"
+                value={details.senderName}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all"
+                placeholder="Who is it from?"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Relationship</label>
+              <select
+                name="relationship"
+                value={details.relationship}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all bg-white"
+              >
+                <option value="partner">Partner</option>
+                <option value="crush">Crush</option>
+                <option value="best friend">Best Friend</option>
+                <option value="spouse">Spouse</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Tone</label>
+              <select
+                name="tone"
+                value={details.tone}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all bg-white"
+              >
+                <option value="romantic">Romantic & Deep</option>
+                <option value="poetic">Poetic & Artistic</option>
+                <option value="funny">Funny & Lighthearted</option>
+                <option value="sentimental">Sentimental & Sweet</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Their Hobbies / Passions</label>
+            <input
+              required
+              name="hobbies"
+              value={details.hobbies}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all"
+              placeholder="e.g. Photography, Reading, Coffee, Travel..."
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">Your Favorite Memory Together</label>
+            <textarea
+              required
+              name="favoriteMemory"
+              value={details.favoriteMemory}
+              onChange={handleInputChange}
+              rows={3}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none transition-all resize-none"
+              placeholder="Tell a short bit about a special moment you shared..."
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-gradient-to-r from-rose-500 to-pink-600 text-white py-4 rounded-xl font-bold text-lg shadow-xl shadow-rose-200 hover:shadow-rose-300 transform hover:-translate-y-1 transition-all active:scale-95"
+          >
+            Create Your Surprise ✨
+          </button>
+        </form>
+        
+        <p className="mt-8 text-center text-slate-400 text-xs italic">
+          Powered by Gemini AI to create the perfect words for your special person.
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default App;
